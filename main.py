@@ -1,36 +1,39 @@
 """
 MPS Professional Scanner
-Main Entry Point
+Sprint-04A Integration Test
 """
 
+import pandas as pd
+
 from config.settings import settings
-from utils.logger import get_logger
-from utils.helpers import banner
 from downloaders.yahoo_downloader import YahooDownloader
+from indicators.sma import sma
+from indicators.ema import ema
+from utils.helpers import banner
+from utils.logger import get_logger
 
 logger = get_logger("MPS")
 
 
 def main() -> None:
-    print(banner(settings.app_name))
-    print(f"Version : {settings.version}")
-    print(f"Market  : {settings.market}")
 
-    logger.info("Application Started Successfully.")
+    print(banner(settings.app_name))
 
     downloader = YahooDownloader()
 
-    print("\nDownloading RELIANCE.NS data...")
+    df = downloader.download("RELIANCE.NS", period="1y")
 
-    df = downloader.download(
-        symbol="RELIANCE.NS",
-        period="1y",
-        interval="1d"
-    )
+    close = df["Close"]
 
-    print(f"Downloaded {len(df)} records.")
+    df["SMA50"] = sma(close, 50)
+    df["SMA150"] = sma(close, 150)
+    df["SMA200"] = sma(close, 200)
+    df["EMA21"] = ema(close, 21)
 
-    print("\nSprint-03 Downloader Loaded Successfully.")
+    print("\nLast 5 Rows\n")
+    print(df[["Close", "SMA50", "SMA150", "SMA200", "EMA21"]].tail())
+
+    logger.info("Sprint-04A completed successfully.")
 
 
 if __name__ == "__main__":
