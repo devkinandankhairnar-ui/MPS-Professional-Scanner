@@ -1,10 +1,10 @@
 """
+Mark Minervini Trend Template
 MPS Professional Scanner
-Sprint-05A
-Trend Template Analysis
 """
 
 from dataclasses import dataclass
+
 import pandas as pd
 
 
@@ -17,20 +17,18 @@ class TrendTemplateResult:
 
 class TrendTemplate:
 
-    def __init__(self):
-        self.max_score = 8
+    MAX_SCORE = 8
 
-    def evaluate(self, df: pd.DataFrame) -> TrendTemplateResult:
+    @staticmethod
+    def evaluate(df: pd.DataFrame) -> TrendTemplateResult:
 
-        if df is None or df.empty:
-            raise ValueError("Empty dataframe.")
+        if df.empty:
+            raise ValueError("DataFrame is empty.")
 
         if len(df) < 220:
             raise ValueError(
-                f"Insufficient historical data ({len(df)} rows). Minimum 220 rows required."
+                f"Insufficient historical data ({len(df)} rows)."
             )
-
-        lookback = min(252, len(df))
 
         close = float(df["Close"].iloc[-1])
 
@@ -38,46 +36,61 @@ class TrendTemplate:
         sma150 = float(df["SMA150"].iloc[-1])
         sma200 = float(df["SMA200"].iloc[-1])
 
-        # Ensure moving averages are available
         if pd.isna(sma50) or pd.isna(sma150) or pd.isna(sma200):
             raise ValueError("Moving averages contain NaN values.")
 
-        high52 = float(
-            df["High"].tail(lookback).max()
-        )
+        lookback = min(252, len(df))
 
-        low52 = float(
-            df["Low"].tail(lookback).min()
-        )
+        high52 = float(df["High"].tail(lookback).max())
+        low52 = float(df["Low"].tail(lookback).min())
 
-        idx20 = max(0, len(df) - 20)
+        sma200_old = float(df["SMA200"].iloc[-21])
 
-        sma200_old = float(df["SMA200"].iloc[idx20])
+        print("\n================ DEBUG ================")
+        print(f"Close      : {close:.2f}")
+        print(f"SMA50      : {sma50:.2f}")
+        print(f"SMA150     : {sma150:.2f}")
+        print(f"SMA200     : {sma200:.2f}")
+        print(f"SMA200 Old : {sma200_old:.2f}")
+        print(f"52W High   : {high52:.2f}")
+        print(f"52W Low    : {low52:.2f}")
+        print("=======================================\n")
 
-        rules = {}
+        rules = {
 
-        rules["Price > SMA150"] = close > sma150
+            "Price > SMA150":
+                close > sma150,
 
-        rules["Price > SMA200"] = close > sma200
+            "Price > SMA200":
+                close > sma200,
 
-        rules["SMA150 > SMA200"] = sma150 > sma200
+            "SMA150 > SMA200":
+                sma150 > sma200,
 
-        rules["SMA200 Rising"] = sma200 > sma200_old
+            "SMA50 > SMA150":
+                sma50 > sma150,
 
-        rules["SMA50 > SMA150"] = sma50 > sma150
+            "SMA50 > SMA200":
+                sma50 > sma200,
 
-        rules["Price > SMA50"] = close > sma50
+            "SMA200 Rising":
+                sma200 > sma200_old,
 
-        rules["Price 25% Above 52W Low"] = close >= low52 * 1.25
+            "Price 30% Above 52W Low":
+                close >= low52 * 1.30,
 
-        rules["Price Within 25% of 52W High"] = close >= high52 * 0.75
+            "Price Within 25% of 52W High":
+                close >= high52 * 0.75,
+        }
 
         score = sum(rules.values())
 
-        if score >= 7:
+        if score == TrendTemplate.MAX_SCORE:
             status = "PASS"
-        elif score >= 5:
+
+        elif score >= 6:
             status = "WATCHLIST"
+
         else:
             status = "FAIL"
 
@@ -87,24 +100,21 @@ class TrendTemplate:
             rules=rules,
         )
 
-    def print_report(
-        self,
-        result: TrendTemplateResult,
-    ):
+    @staticmethod
+    def print_report(result: TrendTemplateResult):
 
-        print()
         print("=" * 60)
-        print("MINERVINI TREND TEMPLATE")
+        print("MARK MINERVINI TREND TEMPLATE")
         print("=" * 60)
 
-        print(f"Score  : {result.score}/{self.max_score}")
+        print(f"Score  : {result.score}/{TrendTemplate.MAX_SCORE}")
         print(f"Status : {result.status}")
         print()
 
-        for name, value in result.rules.items():
+        for rule, passed in result.rules.items():
 
-            mark = "PASS" if value else "FAIL"
+            mark = "[PASS]" if passed else "[FAIL]"
 
-            print(f"{mark:5} : {name}")
+            print(f"{mark:<8} {rule}")
 
         print("=" * 60)

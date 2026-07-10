@@ -1,54 +1,59 @@
 """
 MPS Professional Scanner
-Sprint-05B
-
-Scanner Controller
+Scanner Engine
 """
 
-from __future__ import annotations
+import pandas as pd
 
-from scanner.watchlist import WatchlistLoader
-from scanner.engine import ScannerEngine
-
-from utils.logger import get_logger
-
-logger = get_logger("SCANNER")
+from downloaders.yahoo_downloader import YahooDownloader
+from indicators.indicator_engine import IndicatorEngine
+from patterns.trend_template import TrendTemplate
 
 
 class Scanner:
 
-    """
-    Main Scanner Controller
-    """
-
     def __init__(self):
 
-        self.watchlist = WatchlistLoader()
+        self.downloader = YahooDownloader()
 
-        self.engine = ScannerEngine()
-
-    def run(self):
-
-        symbols = self.watchlist.load()
-
-        logger.info(
-            "Starting scan for %d symbols.",
-            len(symbols),
-        )
+    def scan(self, symbols: list[str]) -> pd.DataFrame:
 
         results = []
 
         for symbol in symbols:
 
-            result = self.engine.scan_symbol(symbol)
+            print(f"Scanning {symbol}...")
 
-            if result is not None:
+            try:
 
-                results.append(result)
+                df = self.downloader.download(
+                    symbol=symbol,
+                    period="1y",
+                    interval="1d",
+                )
 
-        logger.info(
-            "Scanning completed. %d stocks processed.",
-            len(results),
+                df = IndicatorEngine.apply(df)
+
+                result = TrendTemplate.evaluate(df)
+
+                results.append(
+                    {
+                        "Symbol": symbol,
+                        "Score": result.score,
+                        "Pass": result.passed,
+                    }
+                )
+
+            except Exception as e:
+
+                print(f"ERROR : {symbol} : {e}")
+
+        report = pd.DataFrame(results)
+
+        report.sort_values(
+            by="Score",
+            ascending=False,
+            inplace=True,
         )
 
-        return results
+        return report
