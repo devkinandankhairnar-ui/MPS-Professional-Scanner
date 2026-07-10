@@ -2,99 +2,53 @@
 MPS Professional Scanner
 Sprint-05B
 
-Watchlist Loader
+Scanner Controller
 """
 
 from __future__ import annotations
 
-from pathlib import Path
-from typing import List
-
-import pandas as pd
+from scanner.watchlist import WatchlistLoader
+from scanner.engine import ScannerEngine
 
 from utils.logger import get_logger
 
-logger = get_logger("WATCHLIST")
+logger = get_logger("SCANNER")
 
 
-class WatchlistLoader:
+class Scanner:
+
     """
-    Loads symbols from watchlist.csv
+    Main Scanner Controller
     """
 
-    REQUIRED_COLUMNS = [
-        "Symbol",
-        "Enabled",
-        "Group",
-    ]
+    def __init__(self):
 
-    def __init__(self, filename: str = "watchlist.csv"):
+        self.watchlist = WatchlistLoader()
 
-        self.filename = filename
+        self.engine = ScannerEngine()
 
-    def load(self) -> List[str]:
+    def run(self):
 
-        path = Path(self.filename)
-
-        if not path.exists():
-            raise FileNotFoundError(
-                f"{self.filename} not found."
-            )
-
-        df = pd.read_csv(path)
-
-        missing = [
-            col
-            for col in self.REQUIRED_COLUMNS
-            if col not in df.columns
-        ]
-
-        if missing:
-            raise ValueError(
-                f"Missing columns : {missing}"
-            )
-
-        df = df[
-            df["Enabled"]
-            .astype(str)
-            .str.upper()
-            == "YES"
-        ]
-
-        symbols = (
-            df["Symbol"]
-            .dropna()
-            .astype(str)
-            .str.strip()
-            .drop_duplicates()
-            .tolist()
-        )
+        symbols = self.watchlist.load()
 
         logger.info(
-            "Loaded %d symbols from watchlist.",
+            "Starting scan for %d symbols.",
             len(symbols),
         )
 
-        return symbols
+        results = []
 
-    def load_group(
-        self,
-        group: str,
-    ) -> List[str]:
+        for symbol in symbols:
 
-        path = Path(self.filename)
+            result = self.engine.scan_symbol(symbol)
 
-        df = pd.read_csv(path)
+            if result is not None:
 
-        df = df[
-            (df["Enabled"].str.upper() == "YES")
-            &
-            (df["Group"].str.upper() == group.upper())
-        ]
+                results.append(result)
 
-        return (
-            df["Symbol"]
-            .dropna()
-            .astype(str)
-            .tolist()
+        logger.info(
+            "Scanning completed. %d stocks processed.",
+            len(results),
         )
+
+        return results
