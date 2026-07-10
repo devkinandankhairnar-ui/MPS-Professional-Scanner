@@ -1,6 +1,6 @@
 """
 MPS Professional Scanner
-Sprint-05B
+Sprint-05C
 """
 
 from config.settings import settings
@@ -9,6 +9,8 @@ from scanner.watchlist import Watchlist
 from scanner.scanner import Scanner
 from scanner.report_generator import ReportGenerator
 
+from analysis.ranking_engine import RankingEngine
+
 from utils.helpers import banner
 from utils.logger import get_logger
 
@@ -16,13 +18,13 @@ from utils.logger import get_logger
 logger = get_logger("MPS")
 
 
-def main() -> None:
+def main():
 
     print(banner(settings.app_name))
 
     print("\nLoading Watchlist...")
 
-    symbols = Watchlist.load("watchlist.csv")
+    symbols = Watchlist.load()
 
     print(f"Total Symbols : {len(symbols)}")
 
@@ -30,15 +32,15 @@ def main() -> None:
 
     report = scanner.scan(symbols)
 
-    print("\n==============================")
-    print("SCAN RESULTS")
-    print("==============================")
+    report = RankingEngine.apply(report)
+
+    print("\n========== RS RANKING ==========\n")
 
     print(report)
 
     ReportGenerator.save(report)
 
-    logger.info("Sprint-05B completed successfully.")
+    logger.info("Sprint-05C completed successfully.")
 
 
 if __name__ == "__main__":

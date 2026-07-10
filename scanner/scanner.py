@@ -8,6 +8,7 @@ import pandas as pd
 from downloaders.yahoo_downloader import YahooDownloader
 from indicators.indicator_engine import IndicatorEngine
 from patterns.trend_template import TrendTemplate
+from analysis.relative_strength import RelativeStrength
 
 
 class Scanner:
@@ -34,13 +35,16 @@ class Scanner:
 
                 df = IndicatorEngine.apply(df)
 
-                result = TrendTemplate.evaluate(df)
+                trend = TrendTemplate.evaluate(df)
+
+                rs = RelativeStrength.calculate(df)
 
                 results.append(
                     {
                         "Symbol": symbol,
-                        "Score": result.score,
-                        "Pass": result.passed,
+                        "Score": trend.score,
+                        "Pass": trend.passed,
+                        "Return %": rs.return_pct,
                     }
                 )
 
@@ -49,11 +53,5 @@ class Scanner:
                 print(f"ERROR : {symbol} : {e}")
 
         report = pd.DataFrame(results)
-
-        report.sort_values(
-            by="Score",
-            ascending=False,
-            inplace=True,
-        )
 
         return report

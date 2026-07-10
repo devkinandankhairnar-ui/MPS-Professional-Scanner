@@ -1,11 +1,11 @@
-Symbol,Score,Pass
-SBIN.NS,6,False
-LT.NS,5,False
-ICICIBANK.NS,3,False
-BHARTIARTL.NS,2,False
-HINDUNILVR.NS,1,False
-RELIANCE.NS,1,False
-HDFCBANK.NS,1,False
-TCS.NS,0,False
-INFY.NS,0,False
-ITC.NS,0,False
+Symbol,Score,Pass,Return %,Rank
+SBIN.NS,6,False,28.78,1
+LT.NS,5,False,9.77,2
+BHARTIARTL.NS,2,False,-0.88,3
+ICICIBANK.NS,3,False,-2.3,4
+HINDUNILVR.NS,1,False,-9.34,5
+RELIANCE.NS,1,False,-14.92,6
+HDFCBANK.NS,1,False,-16.94,7
+ITC.NS,0,False,-29.04,8
+INFY.NS,0,False,-32.54,9
+TCS.NS,0,False,-37.02,10
