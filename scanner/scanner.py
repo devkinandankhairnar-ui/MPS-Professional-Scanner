@@ -1,7 +1,8 @@
 """
 MPS Professional Scanner
 Scanner Engine
-Sprint-06D
+Sprint-07C
+Replace File
 """
 
 import pandas as pd
@@ -16,7 +17,10 @@ from analysis.breakout_analysis import BreakoutAnalysis
 from analysis.volume_analysis import VolumeAnalysis
 from analysis.stage_analysis import StageAnalysis
 from analysis.vcp_analysis import VCPAnalysis
+from analysis.pocket_pivot_analysis import PocketPivotAnalysis
+from analysis.high52_analysis import High52Analysis
 from analysis.sepa_score import SepaScore
+from analysis.candidate_grade import CandidateGrade
 
 
 class Scanner:
@@ -35,9 +39,9 @@ class Scanner:
 
             try:
 
-                # ----------------------------------------
+                # -------------------------------------------------
                 # Download Data
-                # ----------------------------------------
+                # -------------------------------------------------
 
                 df = self.downloader.download(
                     symbol=symbol,
@@ -45,51 +49,35 @@ class Scanner:
                     interval="1d",
                 )
 
-                # ----------------------------------------
+                # -------------------------------------------------
                 # Indicators
-                # ----------------------------------------
+                # -------------------------------------------------
 
                 df = IndicatorEngine.apply(df)
 
-                # ----------------------------------------
-                # Trend Template
-                # ----------------------------------------
+                # -------------------------------------------------
+                # Analysis Modules
+                # -------------------------------------------------
 
                 trend = TrendTemplate.evaluate(df)
 
-                # ----------------------------------------
-                # Relative Strength
-                # ----------------------------------------
-
                 rs = RelativeStrength.calculate(df)
-
-                # ----------------------------------------
-                # Breakout Analysis
-                # ----------------------------------------
 
                 breakout = BreakoutAnalysis.analyze(df)
 
-                # ----------------------------------------
-                # Volume Analysis
-                # ----------------------------------------
-
                 volume = VolumeAnalysis.analyze(df)
-
-                # ----------------------------------------
-                # Stage Analysis
-                # ----------------------------------------
 
                 stage = StageAnalysis.analyze(df)
 
-                # ----------------------------------------
-                # VCP Analysis
-                # ----------------------------------------
-
                 vcp = VCPAnalysis.analyze(df)
 
-                # ----------------------------------------
+                pocket = PocketPivotAnalysis.analyze(df)
+
+                high52 = High52Analysis.analyze(df)
+
+                # -------------------------------------------------
                 # SEPA Score
-                # ----------------------------------------
+                # -------------------------------------------------
 
                 sepa_score = SepaScore.calculate(
                     trend=trend,
@@ -98,48 +86,79 @@ class Scanner:
                     volume=volume,
                     stage=stage,
                     vcp=vcp,
+                    pocket=pocket,
+                    high52=high52,
                 )
 
-                # ----------------------------------------
-                # Final Result
-                # ----------------------------------------
+                # -------------------------------------------------
+                # Candidate Grade
+                # -------------------------------------------------
 
-                results.append(
-                    {
-                        "Symbol": symbol,
+                grade = CandidateGrade.calculate(sepa_score)
 
-                        "SEPA Score": sepa_score,
+                # -------------------------------------------------
+                # Final Output
+                # -------------------------------------------------
 
-                        "Score": trend.score,
-                        "Pass": trend.passed,
+                results.append({
 
-                        "Stage": stage.stage,
-                        "Stage2": stage.stage2,
+                    # Basic
+                    "Symbol": symbol,
+                    "SEPA Score": sepa_score,
+                    "Grade": grade.grade,
+                    "Recommendation": grade.recommendation,
 
-                        "Return %": round(rs.return_pct, 2),
+                    # Trend Template
+                    "Score": trend.score,
+                    "Pass": trend.passed,
 
-                        "Breakout": breakout["Breakout"],
-                        "Breakout Level": breakout["Breakout Level"],
-                        "Consolidation %": breakout["Consolidation %"],
-                        "Tight Base": breakout["Tight Base"],
+                    # Stage
+                    "Stage": stage.stage,
+                    "Stage2": stage.stage2,
 
-                        "Avg Volume": volume["Avg Volume"],
-                        "Current Volume": volume["Current Volume"],
-                        "RVOL": volume["RVOL"],
-                        "Volume Breakout": volume["Volume Breakout"],
+                    # Relative Strength
+                    "Return %": round(rs.return_pct, 2),
 
-                        "Contraction %": vcp["Contraction %"],
-                        "Pivot": vcp["Pivot"],
-                        "VCP": vcp["VCP"],
-                        "Pivot Ready": vcp["Pivot Ready"],
-                    }
-                )
+                    # Breakout
+                    "Breakout": breakout["Breakout"],
+                    "Breakout Level": breakout["Breakout Level"],
+                    "Consolidation %": breakout["Consolidation %"],
+                    "Tight Base": breakout["Tight Base"],
+
+                    # Volume
+                    "Avg Volume": volume["Avg Volume"],
+                    "Current Volume": volume["Current Volume"],
+                    "RVOL": volume["RVOL"],
+                    "Volume Breakout": volume["Volume Breakout"],
+
+                    # VCP
+                    "Contraction %": vcp["Contraction %"],
+                    "Pivot": vcp["Pivot"],
+                    "VCP": vcp["VCP"],
+                    "Pivot Ready": vcp["Pivot Ready"],
+
+                    # Pocket Pivot
+                    "Pocket Pivot": pocket["Pocket Pivot"],
+                    "Pocket Pivot Score": pocket["Pocket Pivot Score"],
+                    "Pocket Pivot Volume": pocket["Pocket Pivot Volume"],
+                    "Pocket Pivot Price": pocket["Pocket Pivot Price"],
+                    "Pocket Pivot Ready": pocket["Pocket Pivot Ready"],
+
+                    # 52 Week High
+                    "52 Week High": high52["52 Week High"],
+                    "Distance From High %": high52["Distance From High %"],
+                    "Near 52W High": high52["Near 52W High"],
+                })
 
             except Exception as e:
 
                 print(f"ERROR : {symbol} : {e}")
 
         report = pd.DataFrame(results)
+
+        # -------------------------------------------------
+        # Ranking
+        # -------------------------------------------------
 
         if not report.empty:
 

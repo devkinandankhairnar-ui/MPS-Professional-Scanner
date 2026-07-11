@@ -1,5 +1,6 @@
 """
 Report Generator
+Sprint-07B
 """
 
 from pathlib import Path
@@ -12,15 +13,20 @@ class ReportGenerator:
     @staticmethod
     def save(
         df: pd.DataFrame,
-        filename: str = "trend_template_report.csv",
+        filename: str,
     ) -> None:
 
-        report_dir = Path("reports")
+        filepath = Path(filename)
 
-        report_dir.mkdir(exist_ok=True)
+        # Parent folder exists?
+        filepath.parent.mkdir(
+            parents=True,
+            exist_ok=True,
+        )
 
-        filepath = report_dir / filename
-
-        df.to_csv(filepath, index=False)
+        df.to_csv(
+            filepath,
+            index=False,
+        )
 
         print(f"\nReport Saved : {filepath}")

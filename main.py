@@ -1,46 +1,134 @@
 """
 MPS Professional Scanner
-Sprint-05C
+Main Application
+Sprint-07B
 """
+
+from pathlib import Path
 
 from config.settings import settings
 
-from scanner.watchlist import Watchlist
 from scanner.scanner import Scanner
+from scanner.watchlist import Watchlist
 from scanner.report_generator import ReportGenerator
 
 from analysis.ranking_engine import RankingEngine
 
-from utils.helpers import banner
-from utils.logger import get_logger
+from reporting.excel_exporter import ExcelExporter
 
 
-logger = get_logger("MPS")
+def banner():
+
+    print("=" * 60)
+    print(settings.app_name)
+    print("=" * 60)
 
 
 def main():
 
-    print(banner(settings.app_name))
+    banner()
 
-    print("\nLoading Watchlist...")
+    # ------------------------------------------
+    # Load Watchlist
+    # ------------------------------------------
 
     symbols = Watchlist.load()
 
-    print(f"Total Symbols : {len(symbols)}")
+    if len(symbols) == 0:
+        print("Watchlist is empty.")
+        return
+
+    print(f"Loaded {len(symbols)} symbols.\n")
+
+    # ------------------------------------------
+    # Run Scanner
+    # ------------------------------------------
 
     scanner = Scanner()
 
+    print("Downloading & Scanning Stocks...\n")
+
     report = scanner.scan(symbols)
+
+    if report.empty:
+        print("No stocks scanned.")
+        return
+
+    # ------------------------------------------
+    # Ranking
+    # ------------------------------------------
 
     report = RankingEngine.apply(report)
 
-    print("\n========== RS RANKING ==========\n")
+    # ------------------------------------------
+    # Reports Folder
+    # ------------------------------------------
 
-    print(report)
+    Path(settings.reports_folder).mkdir(
+        parents=True,
+        exist_ok=True,
+    )
 
-    ReportGenerator.save(report)
+    csv_file = (
+        Path(settings.reports_folder)
+        / "trend_template_report.csv"
+    )
 
-    logger.info("Sprint-05C completed successfully.")
+    excel_file = (
+        Path(settings.reports_folder)
+        / "trend_template_report.xlsx"
+    )
+
+    # ------------------------------------------
+    # Save CSV
+    # ------------------------------------------
+
+    ReportGenerator.save(
+        report,
+        str(csv_file),
+    )
+
+    # ------------------------------------------
+    # Save Excel
+    # ------------------------------------------
+
+    ExcelExporter.export(
+        report,
+        str(excel_file),
+    )
+
+    # ------------------------------------------
+    # Console Output
+    # ------------------------------------------
+
+    print("\n")
+    print("=" * 60)
+    print("TOP CANDIDATES")
+    print("=" * 60)
+
+    cols = [
+        c for c in [
+            "Rank",
+            "Symbol",
+            "SEPA Score",
+            "Score",
+            "Stage",
+            "Return %",
+        ]
+        if c in report.columns
+    ]
+
+    print(report[cols].head(10))
+
+    print("\n")
+    print("=" * 60)
+    print("REPORTS GENERATED")
+    print("=" * 60)
+
+    print(f"CSV   : {csv_file}")
+    print(f"Excel : {excel_file}")
+
+    print("\nScan Completed Successfully.")
 
 
 if __name__ == "__main__":
