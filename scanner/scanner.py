@@ -1,7 +1,7 @@
 """
 MPS Professional Scanner
 Scanner Engine
-Sprint-07C
+Sprint-08C
 Replace File
 """
 
@@ -10,17 +10,7 @@ import pandas as pd
 from downloaders.yahoo_downloader import YahooDownloader
 from indicators.indicator_engine import IndicatorEngine
 
-from patterns.trend_template import TrendTemplate
-
-from analysis.relative_strength import RelativeStrength
-from analysis.breakout_analysis import BreakoutAnalysis
-from analysis.volume_analysis import VolumeAnalysis
-from analysis.stage_analysis import StageAnalysis
-from analysis.vcp_analysis import VCPAnalysis
-from analysis.pocket_pivot_analysis import PocketPivotAnalysis
-from analysis.high52_analysis import High52Analysis
-from analysis.sepa_score import SepaScore
-from analysis.candidate_grade import CandidateGrade
+from analysis.analysis_engine import AnalysisEngine
 
 
 class Scanner:
@@ -39,9 +29,9 @@ class Scanner:
 
             try:
 
-                # -------------------------------------------------
-                # Download Data
-                # -------------------------------------------------
+                # ---------------------------------------
+                # Download
+                # ---------------------------------------
 
                 df = self.downloader.download(
                     symbol=symbol,
@@ -49,66 +39,48 @@ class Scanner:
                     interval="1d",
                 )
 
-                # -------------------------------------------------
+                # ---------------------------------------
                 # Indicators
-                # -------------------------------------------------
+                # ---------------------------------------
 
                 df = IndicatorEngine.apply(df)
 
-                # -------------------------------------------------
-                # Analysis Modules
-                # -------------------------------------------------
+                # ---------------------------------------
+                # Run Complete Analysis
+                # ---------------------------------------
 
-                trend = TrendTemplate.evaluate(df)
+                analysis = AnalysisEngine.run(df)
 
-                rs = RelativeStrength.calculate(df)
+                trend = analysis["trend"]
+                rs = analysis["rs"]
+                breakout = analysis["breakout"]
+                volume = analysis["volume"]
+                stage = analysis["stage"]
+                vcp = analysis["vcp"]
+                pocket = analysis["pocket"]
+                high52 = analysis["high52"]
 
-                breakout = BreakoutAnalysis.analyze(df)
+                risk = analysis["risk"]
+                buy_zone = analysis["buy_zone"]
+                position = analysis["position"]
 
-                volume = VolumeAnalysis.analyze(df)
+                grade = analysis["grade"]
+                sepa_score = analysis["sepa_score"]
 
-                stage = StageAnalysis.analyze(df)
-
-                vcp = VCPAnalysis.analyze(df)
-
-                pocket = PocketPivotAnalysis.analyze(df)
-
-                high52 = High52Analysis.analyze(df)
-
-                # -------------------------------------------------
-                # SEPA Score
-                # -------------------------------------------------
-
-                sepa_score = SepaScore.calculate(
-                    trend=trend,
-                    rs=rs,
-                    breakout=breakout,
-                    volume=volume,
-                    stage=stage,
-                    vcp=vcp,
-                    pocket=pocket,
-                    high52=high52,
-                )
-
-                # -------------------------------------------------
-                # Candidate Grade
-                # -------------------------------------------------
-
-                grade = CandidateGrade.calculate(sepa_score)
-
-                # -------------------------------------------------
-                # Final Output
-                # -------------------------------------------------
+                # ---------------------------------------
+                # Final Result
+                # ---------------------------------------
 
                 results.append({
 
                     # Basic
                     "Symbol": symbol,
+
                     "SEPA Score": sepa_score,
                     "Grade": grade.grade,
                     "Recommendation": grade.recommendation,
 
-                    # Trend Template
+                    # Trend
                     "Score": trend.score,
                     "Pass": trend.passed,
 
@@ -116,7 +88,7 @@ class Scanner:
                     "Stage": stage.stage,
                     "Stage2": stage.stage2,
 
-                    # Relative Strength
+                    # RS
                     "Return %": round(rs.return_pct, 2),
 
                     # Breakout
@@ -148,6 +120,24 @@ class Scanner:
                     "52 Week High": high52["52 Week High"],
                     "Distance From High %": high52["Distance From High %"],
                     "Near 52W High": high52["Near 52W High"],
+
+                    # Risk
+                    "Entry Price": risk.entry_price,
+                    "Stop Loss": risk.stop_loss,
+                    "Risk Points": risk.risk_points,
+                    "Risk %": risk.risk_percent,
+
+                    # Buy Zone
+                    "Buy Zone Low": buy_zone.buy_zone_low,
+                    "Buy Zone High": buy_zone.buy_zone_high,
+                    "In Buy Zone": buy_zone.in_buy_zone,
+                    "Extended": buy_zone.extended,
+
+                    # Position Size
+                    "Portfolio": position.portfolio_size,
+                    "Max Risk": position.max_risk_amount,
+                    "Shares": position.shares,
+                    "Position Value": position.position_value,
                 })
 
             except Exception as e:
@@ -155,10 +145,6 @@ class Scanner:
                 print(f"ERROR : {symbol} : {e}")
 
         report = pd.DataFrame(results)
-
-        # -------------------------------------------------
-        # Ranking
-        # -------------------------------------------------
 
         if not report.empty:
 

@@ -1,7 +1,8 @@
 """
 MPS Professional Scanner
 Main Application
-Sprint-07B
+Sprint-08A
+Replace File
 """
 
 from pathlib import Path
@@ -15,6 +16,8 @@ from scanner.report_generator import ReportGenerator
 from analysis.ranking_engine import RankingEngine
 
 from reporting.excel_exporter import ExcelExporter
+from reporting.watchlist_exporter import WatchlistExporter
+from reporting.summary_report import SummaryReport
 
 
 def banner():
@@ -35,6 +38,7 @@ def main():
     symbols = Watchlist.load()
 
     if len(symbols) == 0:
+
         print("Watchlist is empty.")
         return
 
@@ -51,6 +55,7 @@ def main():
     report = scanner.scan(symbols)
 
     if report.empty:
+
         print("No stocks scanned.")
         return
 
@@ -64,23 +69,21 @@ def main():
     # Reports Folder
     # ------------------------------------------
 
-    Path(settings.reports_folder).mkdir(
+    reports_folder = Path(settings.reports_folder)
+
+    reports_folder.mkdir(
         parents=True,
         exist_ok=True,
     )
 
-    csv_file = (
-        Path(settings.reports_folder)
-        / "trend_template_report.csv"
-    )
+    csv_file = reports_folder / "trend_template_report.csv"
 
-    excel_file = (
-        Path(settings.reports_folder)
-        / "trend_template_report.xlsx"
-    )
+    excel_file = reports_folder / "trend_template_report.xlsx"
+
+    watchlist_file = reports_folder / "professional_watchlist.csv"
 
     # ------------------------------------------
-    # Save CSV
+    # CSV Report
     # ------------------------------------------
 
     ReportGenerator.save(
@@ -89,7 +92,7 @@ def main():
     )
 
     # ------------------------------------------
-    # Save Excel
+    # Excel Report
     # ------------------------------------------
 
     ExcelExporter.export(
@@ -98,18 +101,36 @@ def main():
     )
 
     # ------------------------------------------
-    # Console Output
+    # Professional Watchlist
     # ------------------------------------------
 
-    print("\n")
+    WatchlistExporter.export(
+        report,
+        str(watchlist_file),
+    )
+
+    # ------------------------------------------
+    # Summary Report
+    # ------------------------------------------
+
+    SummaryReport.print(report)
+
+    # ------------------------------------------
+    # Top Candidates
+    # ------------------------------------------
+
+    print()
     print("=" * 60)
     print("TOP CANDIDATES")
     print("=" * 60)
 
     cols = [
-        c for c in [
+        c
+        for c in [
             "Rank",
             "Symbol",
+            "Grade",
+            "Recommendation",
             "SEPA Score",
             "Score",
             "Stage",
@@ -120,13 +141,18 @@ def main():
 
     print(report[cols].head(10))
 
-    print("\n")
+    # ------------------------------------------
+    # Reports Generated
+    # ------------------------------------------
+
+    print()
     print("=" * 60)
     print("REPORTS GENERATED")
     print("=" * 60)
 
-    print(f"CSV   : {csv_file}")
-    print(f"Excel : {excel_file}")
+    print(f"CSV        : {csv_file}")
+    print(f"Excel      : {excel_file}")
+    print(f"Watchlist  : {watchlist_file}")
 
     print("\nScan Completed Successfully.")
 
